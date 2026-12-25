@@ -87,6 +87,7 @@ library(R6)
 #
 # PUBLIC FIELDS:
 #   - sequence: The raw sequence string (uppercase, trimmed)
+BioSequence <- R6Class("BioSequence",
   public = list(
     # The actual string of sequence data
     sequence = NULL,
@@ -117,6 +118,7 @@ library(R6)
       nchar(self$sequence)
     }
   )
+)
 
 
 # ---------------------------------------------------------------------
@@ -289,8 +291,8 @@ highlight_mutations <- function(seq1, seq2) {
     return("<span class='text-danger'>Error: Invalid non-DNA characters detected.</span>")
   }
   
-  b1 <- strsplit(seq1, "")[[1]]
-  b2 <- strsplit(seq2, "")[[1]]
+  b1 <- strsplit(s1, "")[[1]]
+  b2 <- strsplit(s2, "")[[1]]
   bridge <- ifelse(b1 == b2, "|", ".")
   res2 <- ifelse(b1 == b2, b2, paste0("<span class='mut-diff'>", b2, "</span>"))
   
@@ -512,23 +514,15 @@ fetch_genomic_annotations <- function(sequence_name, seq_len) {
     stringsAsFactors = FALSE
   )
   
-  # Self-healing fallback features (e.g. if offline or AnnotationHub is slow)
+  # Honest fallback when AnnotationHub is offline or returns no sequence-matched ranges:
+  # do NOT fabricate synthetic promoters, enhancers, or CpG islands at hardcoded coordinates.
   fallback_features <- function() {
-    if (seq_len > 1000) {
-      data.frame(
-        Feature = c("CpG Island", "Core Promoter", "PolyA Signal", "Enhancer Element"),
-        Location = c("50..350", "1..150", paste0(seq_len - 100, "..", seq_len - 50), "600..850"),
-        Color = c("#10b981", "#ef4444", "#f59e0b", "#8b5cf6"),
-        stringsAsFactors = FALSE
-      )
-    } else {
-      data.frame(
-        Feature = c("Promoter", "cDNA Region"),
-        Location = c("1..50", "51..200"),
-        Color = c("#ef4444", "#3b82f6"),
-        stringsAsFactors = FALSE
-      )
-    }
+    data.frame(
+      Feature = character(),
+      Location = character(),
+      Color = character(),
+      stringsAsFactors = FALSE
+    )
   }
   
   if (is.null(ah)) {
@@ -620,7 +614,7 @@ align_sequences <- function(seq1, seq2, match = 1, mismatch = -1, gap = -2) {
     pattern = s2, 
     subject = s1, 
     substitutionMatrix = Biostrings::nucleotideSubstitutionMatrix(match = match, mismatch = mismatch, baseOnly = TRUE),
-    gapOpening = -gap,
+    gapOpening = 0,
     gapExtension = -gap
   )
   
@@ -665,7 +659,7 @@ find_restriction_sites <- function(seq_string) {
     matches <- Biostrings::matchPattern(pattern, dna)
     
     if (length(matches) > 0) {
-      sites_str <- paste(start(matches), collapse = ", ")
+      sites_str <- paste(BiocGenerics::start(matches), collapse = ", ")
     } else {
       sites_str <- "None"
     }

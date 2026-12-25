@@ -44,9 +44,14 @@ motif_scan_regex <- function(seq, pattern, type = "Exact", strand = "+", allow_o
     if (allow_overlap) {
       look <- paste0("(?=(", regex, "))")
       raw <- gregexpr(look, seq, perl = TRUE, ignore.case = TRUE)[[1]]
-      len <- nchar(gsub("\\[[^]]+\\]", "N", regex))
-      if (is.null(len) || is.na(len) || len < 1) len <- nchar(pattern)
-      attr(raw, "match.length") <- rep(len, length(raw))
+      cap_len <- attr(raw, "capture.length")
+      if (!is.null(cap_len) && is.matrix(cap_len) && nrow(cap_len) == length(raw)) {
+        attr(raw, "match.length") <- as.integer(cap_len[, 1])
+      } else {
+        len <- nchar(gsub("\\[[^]]+\\]", "N", regex))
+        if (is.null(len) || is.na(len) || len < 1) len <- nchar(pattern)
+        attr(raw, "match.length") <- rep(len, length(raw))
+      }
       raw
     } else {
       gregexpr(regex, seq, perl = TRUE, ignore.case = TRUE)[[1]]
@@ -127,9 +132,14 @@ motif_finalize_hits <- function(df, sequence_length, pattern, seq_u = NULL) {
   rownames(df) <- NULL
   df$ID <- seq_len(nrow(df))
   
-  # Calculate simple significance values
-  expected_rate <- max(1 / max(sequence_length, 1), 1e-9)
-  df$PValue <- pmax(1e-12, stats::ppois(seq_len(nrow(df)), lambda = expected_rate * sequence_length, lower.tail = FALSE))
+  # Calculate Poisson enrichment significance based on sequence length, motif width, and strand count
+  motif_len <- max(1L, as.integer(round(stats::median(df$Length, na.rm = TRUE))))
+  strand_mult <- if (any(df$Strand == "+") && any(df$Strand == "-")) 2 else 1
+  n_sites <- max(1, (sequence_length - motif_len + 1) * strand_mult)
+  expected_hits <- max(1e-9, n_sites * (0.25^motif_len))
+  n_obs <- nrow(df)
+  overall_pval <- max(1e-12, stats::ppois(n_obs - 1, lambda = expected_hits, lower.tail = FALSE))
+  df$PValue <- rep(overall_pval, n_obs)
   df$QValue <- p.adjust(df$PValue, method = "BH")
   
   df[, c("ID", "Start", "End", "Length", "Sequence", "Strand", "Score", "PValue", "QValue", "Method", "Motif")]
@@ -338,7 +348,7 @@ motif_scan_sequence <- function(seq, pattern, type = "Exact", mode = "simple", s
 # Calculate density coordinate distribution
 motif_density_data <- function(hits, sequence_length, bins = 50) {
   sequence_length <- max(sequence_length, 1)
-  bins <- max(5, min(200, bins %% 50))
+  bins <- max(5L, min(200L, as.integer(bins)))
   breaks <- unique(round(seq(1, sequence_length + 1, length.out = bins + 1)))
   if (length(breaks) < 2) breaks <- c(1, sequence_length + 1)
   mids <- head(breaks, -1) + diff(breaks) / 2

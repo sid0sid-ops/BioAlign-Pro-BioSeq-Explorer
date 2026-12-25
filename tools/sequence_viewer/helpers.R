@@ -330,8 +330,8 @@ render_double_stranded_sequence <- function(seq_string, gbk_data, line_width, th
         for (c_idx in lp$from:lp$to) {
           prim_row[c_idx] <- "═"
         }
-        if (lp$dir == "RIGHT" && lp$to <= cur_len) prim_row[lp$to] <- "▶"
-        if (lp$dir == "LEFT" && lp$from >= 1) prim_row[lp$from] <- "◀"
+        if (lp$dir %in% c("RIGHT", "\u2192") && lp$to <= cur_len) prim_row[lp$to] <- "▶"
+        if (lp$dir %in% c("LEFT", "\u2190") && lp$from >= 1) prim_row[lp$from] <- "◀"
         
         lbl <- lp$name
         lbl_len <- nchar(lbl)

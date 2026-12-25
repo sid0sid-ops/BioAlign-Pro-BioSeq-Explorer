@@ -85,9 +85,10 @@ needleman_wunsch_align <- function(seq1, seq2, match_score = 1, mismatch_score =
       
       mat <- sub_matrix_fun(match = match_score, mismatch = mismatch_score, baseOnly = TRUE)
       
-      # Convert negative gap_penalty to positive cost argument for pairwiseAlignment
+      # Linear gap penalty matching pure-R Needleman-Wunsch fallback:
+      # gapOpening = 0, gapExtension = -gap_penalty charges -gap_penalty per gap base.
       aln <- align_fun(s2, s1, substitutionMatrix = mat, 
-                       gapOpening = -gap_penalty, gapExtension = -gap_penalty,
+                       gapOpening = 0, gapExtension = -gap_penalty,
                        type = "global")
       
       pat_fun <- get("pattern", envir = asNamespace(pkg_to_use))

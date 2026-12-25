@@ -1,0 +1,12 @@
+.git
+.gitignore
+node_modules
+scratch
+logs
+outputs
+.Rproj.user
+.RData
+.Rhistory
+*.log
+.DS_Store
+Thumbs.db

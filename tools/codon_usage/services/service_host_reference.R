@@ -17,9 +17,11 @@ host_reference_profile <- function(host = "E. coli") {
     score[df$Codon == pref] <- score[df$Codon == pref] + 0.45
     score <- score / sum(score)
     weight <- score / max(score)
-    data.frame(codon = df$Codon, aa = df$AA, frequency = score, weight = weight, tai_weight = pmax(0.05, weight * 0.9 + score), optimal = weight == max(weight), stringsAsFactors = FALSE)
+    raw_tai <- pmax(0.05, weight * 0.9 + score)
+    tai_weight <- pmin(1.0, raw_tai / max(raw_tai))
+    data.frame(codon = df$Codon, aa = df$AA, frequency = score, weight = weight, tai_weight = tai_weight, optimal = weight == max(weight), stringsAsFactors = FALSE)
   }))
-  list(host = host, description = paste(host, "local codon usage reference"), codon_usage = rows)
+  list(host = host, description = paste(host, "built-in approximate codon usage reference (heuristic profile)"), codon_usage = rows)
 }
 
 ensure_host_reference_cache <- function() {

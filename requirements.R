@@ -29,9 +29,9 @@ needs_pwalign <- getRversion() >= "4.4.0"
 
 # Critical packages that the app absolutely needs to boot
 critical_pkgs <- c(
-  "shiny", "bslib", "bsicons", "R6", "httr", "r3dmol", "echarts4r", "sass", 
+  "shiny", "bslib", "bsicons", "R6", "httr", "echarts4r",
   "shinyjs", "seqinr", "rentrez", "remotes", "pkgbuild", "BiocManager", "xml2",
-  "DT", "plotly", "ggseqlogo",
+  "DT", "plotly", "ggplot2", "ggseqlogo", "dplyr", "jsonlite",
   "BiocGenerics", "Biostrings", "DECIPHER", "universalmotif"
 )
 if (needs_pwalign) {
@@ -48,9 +48,10 @@ required_pkgs <- c(critical_pkgs, optional_pkgs)
 
 required_min_versions <- list(
   shiny = "1.7.0", bslib = "0.5.0", bsicons = "0.1.0", R6 = "2.5.0", httr = "1.4.0",
-  r3dmol = "0.1.0", echarts4r = "0.4.0", sass = "0.4.0", shinyjs = "2.1.0", seqinr = "4.2.0",
+  echarts4r = "0.4.0", shinyjs = "2.1.0", seqinr = "4.2.0",
   rentrez = "1.2.0", remotes = "2.4.0", pkgbuild = "1.4.0", BiocManager = "1.30.22", xml2 = "1.3.0",
-  DT = "0.20", plotly = "4.10.0", ggseqlogo = "0.1"
+  DT = "0.20", plotly = "4.10.0", ggplot2 = "3.4.0", ggseqlogo = "0.1",
+  dplyr = "1.1.0", jsonlite = "1.8.0"
 )
 if (needs_pwalign) {
   required_min_versions$pwalign <- "1.0.0"
@@ -175,9 +176,7 @@ if (fast_check_packages_installed()) {
     list(pkg = "bsicons",        min = "0.1.0"),
     list(pkg = "R6",             min = "2.5.0"),
     list(pkg = "httr",           min = "1.4.0"),
-    list(pkg = "r3dmol",         min = "0.1.0"),
     list(pkg = "echarts4r",      min = "0.4.0"),
-    list(pkg = "sass",           min = "0.4.0"),
     list(pkg = "shinyjs",        min = "2.1.0"),
     list(pkg = "seqinr",         min = "4.2.0"),
     list(pkg = "rentrez",        min = "1.2.0"),
@@ -187,7 +186,10 @@ if (fast_check_packages_installed()) {
     list(pkg = "xml2",           min = "1.3.0"),
     list(pkg = "DT",             min = "0.20"),
     list(pkg = "plotly",         min = "4.10.0"),
-    list(pkg = "ggseqlogo",      min = "0.1")
+    list(pkg = "ggplot2",        min = "3.4.0"),
+    list(pkg = "ggseqlogo",      min = "0.1"),
+    list(pkg = "dplyr",          min = "1.1.0"),
+    list(pkg = "jsonlite",       min = "1.8.0")
   )
   
   bioc_packages <- c(
@@ -221,8 +223,8 @@ if (fast_check_packages_installed()) {
           # Bioconductor installation via BiocManager
           BiocManager::install(pkg, update = FALSE, ask = FALSE, quiet = TRUE, type = pkg_type_val)
         } else {
-          # CRAN installation via install.packages()
-          install.packages(pkg, dependencies = TRUE, quiet = TRUE, type = pkg_type_val)
+          # CRAN installation via install.packages() (Imports/Depends/LinkingTo only, skips heavy Suggests)
+          install.packages(pkg, dependencies = NA, quiet = TRUE, type = pkg_type_val)
         }
         
         # Physically test namespace loading to verify success

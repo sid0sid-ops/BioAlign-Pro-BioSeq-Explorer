@@ -9,7 +9,6 @@
 
 library(Biostrings)
 library(dplyr)
-library(stringr)
 
 # Clean sequence, remove whitespace/newlines, keep only standard DNA characters
 normalize_dna_sequence <- function(seq) {
@@ -34,7 +33,7 @@ dna_reverse_complement <- function(seq_str) {
   # A->T, C->G, G->C, T->A, U->A
   # Degenerates: R->Y, Y->R, S->S, W->W, K->M, M->K, B->V, V->B, D->H, H->D, N->N
   chart_from <- "ACGTRYSWKMBDHVNU"
-  chart_to   <- "TGCARYSWMKVHDBTA"
+  chart_to   <- "TGCARYSWMKVHDBNA"
   comp <- chartr(chart_from, chart_to, seq_str)
   # Reverse string
   paste(rev(strsplit(comp, "")[[1]]), collapse = "")

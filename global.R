@@ -88,10 +88,12 @@ safe_load_library("xml2", critical = TRUE)
 # ── 3. VISUALIZATION & DATA DISPLAY LIBRARIES ────────────────────────
 # These packages enable interactive charts, 3D visualization, and data rendering
 safe_load_library("echarts4r", critical = TRUE) # Apache ECharts wrapper for interactive JavaScript charts
-safe_load_library("r3dmol", critical = TRUE)    # 3D molecular viewer for protein/structure visualization
 safe_load_library("DT", critical = TRUE)        # Interactive tables
 safe_load_library("plotly", critical = TRUE)    # Interactive 3D/2D plotting
+safe_load_library("ggplot2", critical = TRUE)   # Plotting backend used by ggseqlogo and motif charts
 safe_load_library("ggseqlogo", critical = TRUE) # Sequence logos
+safe_load_library("dplyr", critical = TRUE)     # Data manipulation used by motif engines
+safe_load_library("jsonlite", critical = TRUE)  # JSON serialization
 
 # ── 4. BIOINFORMATICS & COMPUTATIONAL BIOLOGY ────────────────────────
 # Bioconductor packages (Bioconductor.org) provide specialized genomics functions

@@ -9,7 +9,7 @@ calculate_differential_usage <- function(sequence, host_ref) {
   out[order(out$AA, -out$AbsDelta), c("Codon", "AA", "Frequency", "ReferenceFrequency", "Log2FoldVsHost", "AbsDelta")]
 }
 
-calculate_correspondence_analysis <- function(sequence, host_ref) {
+calculate_correspondence_analysis <- function(sequence, host_ref, sample_name = "Query") {
   tbl <- codon_frequency_table(sequence, host_ref)
   tbl <- tbl[tbl$AA != "*", ]
   if (!nrow(tbl)) {
@@ -18,10 +18,11 @@ calculate_correspondence_analysis <- function(sequence, host_ref) {
     return(list(samples = empty_samples, features = empty_features, variance = numeric()))
   }
   mat <- rbind(
-    GFP = tbl$Frequency,
-    Host = host_ref$codon_usage$frequency[match(tbl$Codon, host_ref$codon_usage$codon)],
-    Uniform = ave(rep(1, nrow(tbl)), tbl$AA, FUN = function(x) x / length(x))
+    tbl$Frequency,
+    host_ref$codon_usage$frequency[match(tbl$Codon, host_ref$codon_usage$codon)],
+    ave(rep(1, nrow(tbl)), tbl$AA, FUN = function(x) x / length(x))
   )
+  rownames(mat) <- c(sample_name, "Host", "Uniform")
   colnames(mat) <- tbl$Codon
   mat[!is.finite(mat)] <- 0
   keep <- apply(mat, 2, stats::sd, na.rm = TRUE) > 0
