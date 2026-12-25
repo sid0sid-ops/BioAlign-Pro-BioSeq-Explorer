@@ -261,7 +261,12 @@ motif_scan_sequence <- function(seq, pattern, type = "Exact", mode = "simple", s
           seq_obj <- Biostrings::DNAString(seq_clean)
           
           scan_res <- tryCatch({
-            df_scan <- universalmotif::scan_sequences(motif_obj, seq_obj, threshold = threshold, threshold.type = "loglik-pct")
+            df_scan <- universalmotif::scan_sequences(
+              motif_obj, seq_obj,
+              threshold = threshold,
+              threshold.type = "logodds",
+              RC = isTRUE(scan_reverse)
+            )
             as.data.frame(df_scan)
           }, error = function(e) {
             message("universalmotif::scan_sequences failed: ", e$message)
