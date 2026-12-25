@@ -26,7 +26,7 @@ Developed using R Shiny, the platform incorporates object-oriented programming (
 
 > **Academic Context**: Designed by a student of systems biology at the *Centre for Systems Biology and Bioinformatics, Panjab University, Chandigarh*.
 > 
-> 📚 **Researcher Manual**: For a deep scientific dive into the mathematical formulations, biological models, and codebase mapping, read the [Researcher Reference Manual](file:///c:/Users/Siddharth%20Tripathi/OneDrive/Desktop/bioseq_explorer/documentation/researcher_guide.html).
+> 📚 **Researcher Manual**: For a deep scientific dive into the mathematical formulations, biological models, and codebase mapping, read the [Researcher Reference Manual](documentation/researcher_guide.html).
 
 ---
 
@@ -179,8 +179,8 @@ The application includes a self-healing bootstrap script that automatically rest
 
 1.  **Clone the Repository**:
     ```bash
-    git clone https://github.com/yourusername/bioseq_explorer.git
-    cd bioseq_explorer
+    git clone https://github.com/sid0sid-ops/BioAlign-Pro-BioSeq-Explorer.git
+    cd BioAlign-Pro-BioSeq-Explorer
     ```
 2.  **Launch via R/RStudio**:
     Open the directory in RStudio or your R terminal and execute:

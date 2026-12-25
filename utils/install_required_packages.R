@@ -85,7 +85,7 @@ ensure_cran_packages <- function(packages, retries = 2) {
     ok <- FALSE
     for (attempt in seq_len(retries)) {
       tryCatch({
-        utils::install.packages(pkg, dependencies = TRUE, quiet = TRUE, type = pkg_type)
+        utils::install.packages(pkg, dependencies = NA, quiet = TRUE, type = pkg_type)
         ok <- suppressWarnings(requireNamespace(pkg, quietly = TRUE))
       }, error = function(e) {
         bioseq_package_log(sprintf("CRAN install failed for %s on attempt %s: %s", pkg, attempt, e$message), "WARN")
@@ -134,11 +134,8 @@ ensure_bioc_packages <- function(packages, retries = 2) {
 
 ensure_package_environment <- function() {
   cran <- c(
-    "shiny", "bslib", "bsicons", "shinyjs", "xml2", "R6", "httr", "r3dmol",
-    "seqinr", "data.table", "ggplot2", "plotly", "DT", "dplyr", "tidyr",
-    "stringr", "scales", "echarts4r", "RColorBrewer", "patchwork",
-    "shinycssloaders", "shinyWidgets", "memoise", "fs", "readr", "purrr",
-    "jsonlite", "htmlwidgets"
+    "shiny", "bslib", "bsicons", "shinyjs", "xml2", "R6", "httr",
+    "seqinr", "ggplot2", "plotly", "DT", "dplyr", "echarts4r", "jsonlite"
   )
   
   needs_pwalign <- getRversion() >= "4.4.0"

@@ -87,6 +87,7 @@ library(R6)
 #
 # PUBLIC FIELDS:
 #   - sequence: The raw sequence string (uppercase, trimmed)
+BioSequence <- R6Class("BioSequence",
   public = list(
     # The actual string of sequence data
     sequence = NULL,
@@ -117,6 +118,7 @@ library(R6)
       nchar(self$sequence)
     }
   )
+)
 
 
 # ---------------------------------------------------------------------
@@ -289,8 +291,8 @@ highlight_mutations <- function(seq1, seq2) {
     return("<span class='text-danger'>Error: Invalid non-DNA characters detected.</span>")
   }
   
-  b1 <- strsplit(seq1, "")[[1]]
-  b2 <- strsplit(seq2, "")[[1]]
+  b1 <- strsplit(s1, "")[[1]]
+  b2 <- strsplit(s2, "")[[1]]
   bridge <- ifelse(b1 == b2, "|", ".")
   res2 <- ifelse(b1 == b2, b2, paste0("<span class='mut-diff'>", b2, "</span>"))
   
@@ -512,23 +514,15 @@ fetch_genomic_annotations <- function(sequence_name, seq_len) {
     stringsAsFactors = FALSE
   )
   
-  # Self-healing fallback features (e.g. if offline or AnnotationHub is slow)
+  # Honest fallback when AnnotationHub is offline or returns no sequence-matched ranges:
+  # do NOT fabricate synthetic promoters, enhancers, or CpG islands at hardcoded coordinates.
   fallback_features <- function() {
-    if (seq_len > 1000) {
-      data.frame(
-        Feature = c("CpG Island", "Core Promoter", "PolyA Signal", "Enhancer Element"),
-        Location = c("50..350", "1..150", paste0(seq_len - 100, "..", seq_len - 50), "600..850"),
-        Color = c("#10b981", "#ef4444", "#f59e0b", "#8b5cf6"),
-        stringsAsFactors = FALSE
-      )
-    } else {
-      data.frame(
-        Feature = c("Promoter", "cDNA Region"),
-        Location = c("1..50", "51..200"),
-        Color = c("#ef4444", "#3b82f6"),
-        stringsAsFactors = FALSE
-      )
-    }
+    data.frame(
+      Feature = character(),
+      Location = character(),
+      Color = character(),
+      stringsAsFactors = FALSE
+    )
   }
   
   if (is.null(ah)) {
@@ -615,30 +609,39 @@ align_sequences <- function(seq1, seq2, match = 1, mismatch = -1, gap = -2) {
   
   if (nchar(s1) == 0 || nchar(s2) == 0) stop("Cannot align empty sequences.")
   
-  # Using Biostrings for robust, high-performance C-based alignment
-  aln <- pwalign::pairwiseAlignment(
-    pattern = s2, 
-    subject = s1, 
-    substitutionMatrix = Biostrings::nucleotideSubstitutionMatrix(match = match, mismatch = mismatch, baseOnly = TRUE),
-    gapOpening = -gap,
+  # Use pwalign on R >= 4.4 (Bioconductor 3.19+); Biostrings on older R
+  aln_ns <- if (getRversion() >= "4.4.0" && requireNamespace("pwalign", quietly = TRUE)) "pwalign" else "Biostrings"
+  sub_mat_fn <- get("nucleotideSubstitutionMatrix", envir = asNamespace(aln_ns))
+  align_fn   <- get("pairwiseAlignment", envir = asNamespace(aln_ns))
+  subject_fn <- get("subject", envir = asNamespace(aln_ns))
+  pattern_fn <- get("pattern", envir = asNamespace(aln_ns))
+  nmatch_fn  <- get("nmatch", envir = asNamespace(aln_ns))
+  nmismatch_fn <- get("nmismatch", envir = asNamespace(aln_ns))
+  score_fn   <- get("score", envir = asNamespace(aln_ns))
+
+  aln <- align_fn(
+    pattern = s2,
+    subject = s1,
+    substitutionMatrix = sub_mat_fn(match = match, mismatch = mismatch, baseOnly = TRUE),
+    gapOpening = 0,
     gapExtension = -gap
   )
-  
+
   # Extract formatted alignments (strings with gaps)
-  aln1_str <- as.character(Biostrings::subject(aln)) # Reference
-  aln2_str <- as.character(Biostrings::pattern(aln)) # Query
-  
-  matches <- Biostrings::nmatch(aln)
-  mismatches <- Biostrings::nmismatch(aln)
-  
+  aln1_str <- as.character(subject_fn(aln)) # Reference
+  aln2_str <- as.character(pattern_fn(aln)) # Query
+
+  matches <- nmatch_fn(aln)
+  mismatches <- nmismatch_fn(aln)
+
   b1 <- strsplit(aln1_str, "")[[1]]
   b2 <- strsplit(aln2_str, "")[[1]]
   gaps <- sum(b1 == "-" | b2 == "-")
-  
+
   list(
     align1 = aln1_str,
     align2 = aln2_str,
-    score = Biostrings::score(aln),
+    score = score_fn(aln),
     matches = matches,
     mismatches = mismatches,
     gaps = gaps,
@@ -665,7 +668,7 @@ find_restriction_sites <- function(seq_string) {
     matches <- Biostrings::matchPattern(pattern, dna)
     
     if (length(matches) > 0) {
-      sites_str <- paste(start(matches), collapse = ", ")
+      sites_str <- paste(BiocGenerics::start(matches), collapse = ", ")
     } else {
       sites_str <- "None"
     }

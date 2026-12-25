@@ -185,12 +185,17 @@ compute_motif_volcano_data <- function(hits_df, seq_len, seq_str = "", pseudocou
       max(p, 1e-12)
     }
     
+    # Account for double-stranded search space when hits come from both strands
+    strand_mult <- if ("Strand" %in% colnames(hits_df) &&
+                       any(hits_df$Strand == "+") &&
+                       any(hits_df$Strand == "-")) 2 else 1
+    
     results <- lapply(motif_variants, function(v) {
       obs <- sum(hits_df$Sequence == v)
       w <- nchar(v)
       prob <- compute_variant_probability(v)
-      # Number of possible starting positions
-      n_poss <- max(seq_len - w + 1, 1)
+      # Number of possible starting positions (1x single-strand, 2x double-strand)
+      n_poss <- max(seq_len - w + 1, 1) * strand_mult
       
       # Expected hits (binomial/poisson model)
       exp <- n_poss * prob

@@ -84,7 +84,7 @@ TOOL_REGISTRY <- list(
     id = "rna_transcript",
     title = "RNA Transcript",
     icon = "diagram-3",  # Diagram = conversion/transformation
-    description = "Convert DNA - RNA",
+    description = "Convert DNA → RNA",
     ui_fun = "rna_transcript_ui",
     server_fun = "rna_transcript_server"
   ),

@@ -207,12 +207,17 @@ codon_gc_metrics <- function(sequence, genetic_code = "Standard") {
   stops <- code$Codon[code$AA == "*"]
   non_stops <- codons[!codons %in% c("ATG", "TGG", stops)]
   
-  # Group for 4-fold degenerate amino acids dynamically
-  aa_table <- table(code$AA)
-  four_fold_aas <- names(aa_table)[aa_table >= 4]
-  four_fold_aas <- setdiff(four_fold_aas, "*")
-  
-  codons_4d <- codons[code$AA[match(codons, code$Codon)] %in% four_fold_aas]
+  # Identify TRUE 4-fold degenerate codon boxes dynamically:
+  # A 2-nt prefix (codon family box) is 4-fold degenerate iff all 4 codons
+  # sharing those first 2 bases encode the exact same non-stop amino acid.
+  # This correctly excludes 2-fold sub-boxes of L (TTA/TTG), R (AGA/AGG), S (AGT/AGC).
+  code_nonstop <- code[code$AA != "*", ]
+  prefixes <- substr(code_nonstop$Codon, 1, 2)
+  box_is_4d <- vapply(split(code_nonstop$AA, prefixes), function(aas) {
+    length(aas) == 4 && length(unique(aas)) == 1
+  }, logical(1))
+  four_fold_prefixes <- names(box_is_4d)[box_is_4d]
+  codons_4d <- codons[substr(codons, 1, 2) %in% four_fold_prefixes]
   
   data.frame(
     GC = pct_gc(sequence),
@@ -264,10 +269,10 @@ calculate_codon_metrics <- function(sequence, host_ref = load_host_reference("E.
   freq <- codon_frequency_table(seq, host_ref, genetic_code = genetic_code)
   gc <- codon_gc_metrics(seq, genetic_code = genetic_code)
   protein <- codon_protein_metrics(seq, genetic_code = genetic_code)
-  cai <- calculate_cai(seq, host_ref)
+  cai <- calculate_cai(seq, host_ref, genetic_code = genetic_code)
   enc <- calculate_enc(seq, genetic_code = genetic_code)
-  fop <- calculate_fop(seq, host_ref)
-  tai <- calculate_tai(seq, host_ref)
+  fop <- calculate_fop(seq, host_ref, genetic_code = genetic_code)
+  tai <- calculate_tai(seq, host_ref, genetic_code = genetic_code)
   cscg <- calculate_cscg(freq)
   dp <- calculate_dp(freq)
   bias <- codon_bias_score(list(CAI = cai, ENC = enc$ENC, Fop = fop, tAI = tai, GC3 = gc$GC3))
