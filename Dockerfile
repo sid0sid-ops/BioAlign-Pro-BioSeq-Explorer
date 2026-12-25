@@ -11,6 +11,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libxml2-dev \
     libxt-dev \
     zlib1g-dev \
+    libuv1-dev \
     libfontconfig1-dev \
     libharfbuzz-dev \
     libfribidi-dev \
