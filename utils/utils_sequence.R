@@ -609,30 +609,39 @@ align_sequences <- function(seq1, seq2, match = 1, mismatch = -1, gap = -2) {
   
   if (nchar(s1) == 0 || nchar(s2) == 0) stop("Cannot align empty sequences.")
   
-  # Using Biostrings for robust, high-performance C-based alignment
-  aln <- pwalign::pairwiseAlignment(
-    pattern = s2, 
-    subject = s1, 
-    substitutionMatrix = Biostrings::nucleotideSubstitutionMatrix(match = match, mismatch = mismatch, baseOnly = TRUE),
+  # Use pwalign on R >= 4.4 (Bioconductor 3.19+); Biostrings on older R
+  aln_ns <- if (getRversion() >= "4.4.0" && requireNamespace("pwalign", quietly = TRUE)) "pwalign" else "Biostrings"
+  sub_mat_fn <- get("nucleotideSubstitutionMatrix", envir = asNamespace(aln_ns))
+  align_fn   <- get("pairwiseAlignment", envir = asNamespace(aln_ns))
+  subject_fn <- get("subject", envir = asNamespace(aln_ns))
+  pattern_fn <- get("pattern", envir = asNamespace(aln_ns))
+  nmatch_fn  <- get("nmatch", envir = asNamespace(aln_ns))
+  nmismatch_fn <- get("nmismatch", envir = asNamespace(aln_ns))
+  score_fn   <- get("score", envir = asNamespace(aln_ns))
+
+  aln <- align_fn(
+    pattern = s2,
+    subject = s1,
+    substitutionMatrix = sub_mat_fn(match = match, mismatch = mismatch, baseOnly = TRUE),
     gapOpening = 0,
     gapExtension = -gap
   )
-  
+
   # Extract formatted alignments (strings with gaps)
-  aln1_str <- as.character(Biostrings::subject(aln)) # Reference
-  aln2_str <- as.character(Biostrings::pattern(aln)) # Query
-  
-  matches <- Biostrings::nmatch(aln)
-  mismatches <- Biostrings::nmismatch(aln)
-  
+  aln1_str <- as.character(subject_fn(aln)) # Reference
+  aln2_str <- as.character(pattern_fn(aln)) # Query
+
+  matches <- nmatch_fn(aln)
+  mismatches <- nmismatch_fn(aln)
+
   b1 <- strsplit(aln1_str, "")[[1]]
   b2 <- strsplit(aln2_str, "")[[1]]
   gaps <- sum(b1 == "-" | b2 == "-")
-  
+
   list(
     align1 = aln1_str,
     align2 = aln2_str,
-    score = Biostrings::score(aln),
+    score = score_fn(aln),
     matches = matches,
     mismatches = mismatches,
     gaps = gaps,
